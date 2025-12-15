@@ -47,4 +47,8 @@ class Settings(BaseSettings):
     enable_task_router: bool = Field(default=True, alias="ENABLE_TASK_ROUTER")
     router_mode: str = Field(default="rule", alias="ROUTER_MODE")  # rule or llm
 
+    # HuggingFace LLM config
+    hf_do_sample: bool = Field(default=False, alias="HF_DO_SAMPLE")  # Deterministic by default
+    hf_temperature: float = Field(default=0.0, alias="HF_TEMPERATURE")  # Greedy decoding
+
 settings = Settings()

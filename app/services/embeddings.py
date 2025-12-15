@@ -1,5 +1,9 @@
+from functools import lru_cache
+
 from app.core.config import settings
 
+
+@lru_cache(maxsize=1)
 def get_embeddings():
     provider = settings.embeddings_provider.lower().strip()
     if provider == "openai":

@@ -1,6 +1,8 @@
 """
 Task-specific prompt templates optimized for small LLMs (1B-3B params)
 """
+from typing import List
+
 from app.services.task_router import TaskType
 
 # Base system instruction (used for all tasks)
@@ -88,7 +90,7 @@ Trả lời:""",
 
 def get_prompt(task_type: TaskType, context: str, question: str) -> str:
     """
-    Get task-specific prompt
+    Get task-specific prompt with BASE_SYSTEM prepended
 
     Args:
         task_type: Task classification
@@ -96,13 +98,17 @@ def get_prompt(task_type: TaskType, context: str, question: str) -> str:
         question: User question
 
     Returns:
-        Full prompt string ready for LLM
+        Full prompt string with system instruction + task template
     """
     template = TASK_PROMPTS.get(task_type, TASK_PROMPTS[TaskType.GENERAL])
-    return template.format(context=context, question=question)
+    task_prompt = template.format(context=context, question=question)
+
+    # FIXED: Prepend BASE_SYSTEM to ensure system instruction is always applied
+    full_prompt = f"{BASE_SYSTEM}\n\n{task_prompt}"
+    return full_prompt
 
 
-def format_context_chunks(chunks: list, max_chunks: int = 5) -> str:
+def format_context_chunks(chunks: List, max_chunks: int = 5) -> str:
     """
     Format retrieved chunks into context string
 

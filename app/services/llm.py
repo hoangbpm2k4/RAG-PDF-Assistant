@@ -1,5 +1,9 @@
+from functools import lru_cache
+
 from app.core.config import settings
 
+
+@lru_cache(maxsize=1)
 def get_llm():
     provider = settings.llm_provider.lower().strip()
     if provider == "openai":
@@ -41,17 +45,18 @@ def get_llm():
             device_map="auto" if device == "cuda" else None,
         )
 
-        # Create pipeline
+        # Create pipeline with DETERMINISTIC mode by default (for legal accuracy)
+        # Set HF_DO_SAMPLE=true in .env to enable sampling if needed
         pipe = pipeline(
             "text-generation",
             model=model,
             tokenizer=tokenizer,
-            max_new_tokens=1024,  # Tăng để có câu trả lời đầy đủ hơn
-            temperature=0.5,  # Cân bằng giữa chính xác và đa dạng
-            do_sample=True,
-            top_p=0.9,
-            top_k=50,  # Thêm top_k để giảm lặp
-            repetition_penalty=1.8,  # TĂNG MẠNH để chống lặp lại
+            max_new_tokens=1024,
+            do_sample=settings.hf_do_sample,  # False = deterministic (greedy)
+            temperature=settings.hf_temperature if settings.hf_do_sample else None,
+            top_p=0.9 if settings.hf_do_sample else None,
+            top_k=50 if settings.hf_do_sample else None,
+            repetition_penalty=1.8,  # Prevent repetition
         )
 
         return HuggingFacePipeline(pipeline=pipe)

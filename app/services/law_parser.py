@@ -3,10 +3,10 @@ Law-specific text parser for Vietnamese legal documents.
 Segments text by structure: Phần → Chương → Mục → Điều → Khoản → Điểm
 With normalized numeric metadata and hierarchy context
 """
-import re
-from typing import List, Dict, Optional, Tuple
-from dataclasses import dataclass
 import logging
+import re
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -187,17 +187,29 @@ class LawTextParser:
                 current_article_lines.append(line_stripped)
                 continue
 
-            # Check for clause (Khoản)
+            # Check for clause (Khoản) - FLUSH previous chunk before starting new clause
             clause_match = self.CLAUSE_PATTERN.match(line_stripped)
             if clause_match and self.current_article:
+                # Flush previous clause/point chunk
+                if current_article_lines:
+                    self._flush_article(chunks, current_article_lines, page_num, current_clause_num, current_point)
+                    current_article_lines = []
+
+                # Start new clause
                 current_clause_num = int(clause_match.group(1))
                 current_point = None
                 current_article_lines.append(line_stripped)
                 continue
 
-            # Check for point (Điểm)
+            # Check for point (Điểm) - FLUSH previous chunk before starting new point
             point_match = self.POINT_PATTERN.match(line_stripped)
             if point_match and self.current_article:
+                # Flush previous point chunk
+                if current_article_lines and current_point is not None:
+                    self._flush_article(chunks, current_article_lines, page_num, current_clause_num, current_point)
+                    current_article_lines = []
+
+                # Start new point
                 current_point = point_match.group(1)
                 current_article_lines.append(line_stripped)
                 continue

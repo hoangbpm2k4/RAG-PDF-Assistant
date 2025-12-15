@@ -33,15 +33,35 @@ def health():
 
 @app.post("/upload", response_model=UploadResponse)
 def upload_pdf(file: UploadFile = File(...), db: Session = Depends(get_db)):
-    if not file.filename.lower().endswith(".pdf"):
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Filename is required")
+
+    # Security: sanitize filename (basename + extension whitelist)
+    # Prevent path traversal attacks (../../etc/passwd)
+    safe_filename = os.path.basename(file.filename)  # Strip directory components
+
+    # Validate extension
+    if not safe_filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF is supported")
 
-    doc = Document(filename=file.filename, status="queued")
+    # Additional security: remove any remaining path separators
+    safe_filename = safe_filename.replace("/", "_").replace("\\", "_")
+
+    # Store original filename in DB for display
+    doc = Document(filename=safe_filename, status="queued")
     db.add(doc)
     db.commit()
     db.refresh(doc)
 
-    dest = os.path.join(UPLOAD_DIR, f"{doc.id}_{file.filename}")
+    # Use sanitized filename for storage
+    dest = os.path.join(UPLOAD_DIR, f"{doc.id}_{safe_filename}")
+
+    # Verify dest is still within UPLOAD_DIR (defense in depth)
+    dest_real = os.path.realpath(dest)
+    upload_real = os.path.realpath(UPLOAD_DIR)
+    if not dest_real.startswith(upload_real):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
     with open(dest, "wb") as f:
         shutil.copyfileobj(file.file, f)
 

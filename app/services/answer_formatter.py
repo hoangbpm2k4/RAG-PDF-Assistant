@@ -3,8 +3,8 @@ Answer formatting and hallucination prevention
 """
 import logging
 import re
-from typing import List, Tuple
 from dataclasses import dataclass
+from typing import List
 
 from app.schemas import Citation
 
@@ -39,7 +39,7 @@ class AnswerFormatter:
     def format_answer(
         self,
         raw_answer: str,
-        context_chunks: list,
+        context_chunks: List,
         needs_citation: bool = True,
     ) -> FormattedAnswer:
         """
@@ -95,7 +95,7 @@ class AnswerFormatter:
 
         return answer.strip()
 
-    def _generate_citations(self, chunks: list) -> List[Citation]:
+    def _generate_citations(self, chunks: List) -> List[Citation]:
         """Generate citation list from retrieved chunks"""
         citations = []
         seen = set()
@@ -128,7 +128,7 @@ class AnswerFormatter:
 
         return citations
 
-    def _check_hallucination(self, answer: str, chunks: list) -> bool:
+    def _check_hallucination(self, answer: str, chunks: List) -> bool:
         """
         Simple hallucination check: verify answer tokens appear in context
 
@@ -193,17 +193,20 @@ class AnswerFormatter:
         # Use regex to capture Vietnamese syllables with diacritics
         syllables = re.findall(r'[a-záàảãạăắằẳẵặâấầẩẫậéèẻẽẹêếềểễệíìỉĩịóòỏõọôốồổỗộơớờởỡợúùủũụưứừửữựýỳỷỹỵđ]{2,}', text_lower)
 
-        # Also extract multi-syllable terms (2-3 syllables)
+        # Also extract multi-syllable PHRASES (2-3 words) with SPACE separator
         # This captures domain terms like "bất động sản", "kinh doanh"
+        # FIXED: Use space instead of underscore to match actual text
         words = text_lower.split()
-        bigrams = [f"{words[i]}_{words[i+1]}" for i in range(len(words)-1)]
-        trigrams = [f"{words[i]}_{words[i+1]}_{words[i+2]}" for i in range(len(words)-2)]
+        bigrams = [f"{words[i]} {words[i+1]}" for i in range(len(words)-1)
+                   if words[i] not in stop_words and words[i+1] not in stop_words]
+        trigrams = [f"{words[i]} {words[i+1]} {words[i+2]}" for i in range(len(words)-2)
+                    if all(w not in stop_words for w in [words[i], words[i+1], words[i+2]])]
 
         # Filter out stop words from syllables
         content_syllables = [s for s in syllables if s not in stop_words and len(s) >= 3]
 
-        # Combine syllables and n-grams
-        all_terms = content_syllables + bigrams[:5] + trigrams[:3]  # Limit n-grams to avoid explosion
+        # Combine syllables and n-grams (limit to avoid explosion)
+        all_terms = content_syllables + bigrams[:5] + trigrams[:3]
 
         return all_terms
 
