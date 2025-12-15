@@ -1,0 +1,5 @@
+{"question": "Điều 10 quy định về gì?", "expected_citations": ["Điều 10"], "expected_keywords": ["quy định"], "category": "summary"}
+{"question": "Điều kiện kinh doanh bất động sản là gì?", "expected_keywords": ["điều kiện", "kinh doanh"], "category": "definition"}
+{"question": "Quy định về dịch vụ môi giới ở trang nào?", "expected_keywords": ["trang", "môi giới"], "category": "locate"}
+{"question": "Trong trường hợp nào cần có giấy phép kinh doanh?", "expected_keywords": ["giấy phép", "trường hợp"], "category": "extract_conditions"}
+{"question": "Tài liệu này có bao nhiêu trang?", "expected_keywords": ["trang"], "category": "general"}
